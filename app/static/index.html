@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Northwind CRUD Dashboard</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        h2 { margin-top: 40px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        table, th, td { border: 1px solid #444; padding: 8px; }
+        th { background: #eee; }
+        input, button, select {
+            padding: 6px;
+            margin: 4px;
+        }
+        .box {
+            border: 1px solid #bbb;
+            padding: 15px;
+            margin-bottom: 20px;
+            background: #fafafa;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Northwind CRUD Dashboard</h1>
+
+<!-- ====================================================== -->
+<!-- CUSTOMER CRUD -->
+<!-- ====================================================== -->
+<div class="box">
+<h2>Customers</h2>
+
+<form id="customerForm">
+    <input type="hidden" id="cust_id">
+    <input type="text" id="cust_company" placeholder="Company Name" required>
+    <input type="text" id="cust_contact" placeholder="Contact Name">
+    <input type="text" id="cust_city" placeholder="City">
+    <button type="button" onclick="saveCustomer()">Save Customer</button>
+</form>
+
+<button onclick="loadCustomers()">Load Customers</button>
+
+<table id="customerTable">
+    <thead>
+        <tr><th>ID</th><th>Company</th><th>Contact</th><th>City</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<!-- ====================================================== -->
+<!-- PRODUCT CRUD -->
+<!-- ====================================================== -->
+<div class="box">
+<h2>Products</h2>
+
+<form id="productForm">
+    <input type="hidden" id="prod_id">
+    <input type="text" id="prod_name" placeholder="Product Name" required>
+    <input type="number" id="prod_price" placeholder="Price" required>
+    <input type="number" id="prod_stock" placeholder="Stock" required>
+    <button type="button" onclick="saveProduct()">Save Product</button>
+</form>
+
+<button onclick="loadProducts()">Load Products</button>
+
+<table id="productTable">
+    <thead>
+        <tr><th>ID</th><th>Name</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<!-- ====================================================== -->
+<!-- ORDER CRUD -->
+<!-- ====================================================== -->
+<div class="box">
+<h2>Orders</h2>
+
+<form id="orderForm">
+    <input type="hidden" id="order_id">
+    <input type="number" id="order_customer_id" placeholder="Customer ID" required>
+    <input type="date" id="order_date" required>
+    <input type="text" id="order_ship_city" placeholder="City">
+    <input type="number" id="order_total" placeholder="Amount">
+    <button type="button" onclick="saveOrder()">Save Order</button>
+</form>
+
+<button onclick="loadOrders()">Load Orders</button>
+
+<table id="orderTable">
+    <thead>
+        <tr><th>ID</th><th>Customer</th><th>Date</th><th>City</th><th>Total</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+
+<script>
+// ------------------- CUSTOMER CRUD ------------------------
+
+function loadCustomers() {
+    fetch("/customers/")
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.querySelector("#customerTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(c => {
+                tbody.innerHTML += `
+                <tr>
+                    <td>${c.id}</td>
+                    <td>${c.company_name}</td>
+                    <td>${c.contact_name ?? ""}</td>
+                    <td>${c.city ?? ""}</td>
+                    <td>
+                        <button onclick="editCustomer(${c.id})">Edit</button>
+                        <button onclick="deleteCustomer(${c.id})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        });
+}
+
+function saveCustomer() {
+    const id = document.getElementById("cust_id").value;
+    const payload = {
+        company_name: document.getElementById("cust_company").value,
+        contact_name: document.getElementById("cust_contact").value,
+        city: document.getElementById("cust_city").value
+    };
+
+    if (id) { // update
+        fetch(`/customers/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadCustomers());
+    } else { // create
+        fetch(`/customers/`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadCustomers());
+    }
+}
+
+function editCustomer(id) {
+    fetch(`/customers/${id}`)
+        .then(r => r.json())
+        .then(c => {
+            document.getElementById("cust_id").value = c.id;
+            document.getElementById("cust_company").value = c.company_name;
+            document.getElementById("cust_contact").value = c.contact_name;
+            document.getElementById("cust_city").value = c.city;
+        });
+}
+
+function deleteCustomer(id) {
+    fetch(`/customers/${id}`, {method: "DELETE"})
+        .then(() => loadCustomers());
+}
+
+// ------------------- PRODUCT CRUD -------------------------
+
+function loadProducts() {
+    fetch("/products/")
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.querySelector("#productTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(p => {
+                tbody.innerHTML += `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>${p.price}</td>
+                    <td>${p.stock}</td>
+                    <td>
+                        <button onclick="editProduct(${p.id})">Edit</button>
+                        <button onclick="deleteProduct(${p.id})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        });
+}
+
+function saveProduct() {
+    const id = document.getElementById("prod_id").value;
+    const payload = {
+        product_name: document.getElementById("prod_name").value,
+        unit_price: document.getElementById("prod_price").value,
+        units_in_stock: document.getElementById("prod_stock").value
+    };
+
+    if (id) {
+        fetch(`/products/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadProducts());
+    } else {
+        fetch(`/products/`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadProducts());
+    }
+}
+
+function editProduct(id) {
+    fetch(`/products/${id}`)
+        .then(r => r.json())
+        .then(p => {
+            document.getElementById("prod_id").value = p.id;
+            document.getElementById("prod_name").value = p.name;
+            document.getElementById("prod_price").value = p.unit_price;
+            document.getElementById("prod_stock").value = p.units_in_stock;
+        });
+}
+
+function deleteProduct(id) {
+    fetch(`/products/${id}`, {method: "DELETE"})
+        .then(() => loadProducts());
+}
+
+// ------------------- ORDER CRUD -------------------------
+
+function loadOrders() {
+    fetch("/orders/")
+        .then(r => r.json())
+        .then(data => {
+            const tbody = document.querySelector("#orderTable tbody");
+            tbody.innerHTML = "";
+            data.forEach(o => {
+                tbody.innerHTML += `
+                <tr>
+                    <td>${o.id}</td>
+                    <td>${o.customer_id}</td>
+                    <td>${o.date}</td>
+                    <td>${o.ship_city}</td>
+                    <td>${o.total_amount}</td>
+                    <td>
+                        <button onclick="editOrder(${o.id})">Edit</button>
+                        <button onclick="deleteOrder(${o.id})">Delete</button>
+                    </td>
+                </tr>`;
+            });
+        });
+}
+
+function saveOrder() {
+    const id = document.getElementById("order_id").value;
+    const payload = {
+        customer_id: document.getElementById("order_customer_id").value,
+        order_date: document.getElementById("order_date").value,
+        ship_city: document.getElementById("order_ship_city").value,
+        total_amount: document.getElementById("order_total").value
+    };
+
+    if (id) {
+        fetch(`/orders/${id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadOrders());
+    } else {
+        fetch(`/orders/`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        }).then(() => loadOrders());
+    }
+}
+
+function editOrder(id) {
+    fetch(`/orders/${id}`)
+        .then(r => r.json())
+        .then(o => {
+            document.getElementById("order_id").value = o.id;
+            document.getElementById("order_customer_id").value = o.customer_id;
+            document.getElementById("order_date").value = o.order_date;
+            document.getElementById("order_ship_city").value = o.ship_city;
+            document.getElementById("order_total").value = o.total_amount;
+        });
+}
+
+function deleteOrder(id) {
+    fetch(`/orders/${id}`, {method:"DELETE"})
+        .then(() => loadOrders());
+}
+</script>
+
+</body>
+</html>
